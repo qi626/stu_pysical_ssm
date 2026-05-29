@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ssm.dao.StuTestRecordDao">
+
+    <resultMap id="StuTestRecordMap" type="com.ssm.po.StuTestRecord">
+        <id property="id" column="id"/>
+        <result property="stuNo" column="stu_no"/>
+        <result property="term" column="term"/>
+        <result property="height" column="height"/>
+        <result property="weight" column="weight"/>
+        <result property="bmi" column="bmi"/>
+        <result property="scoreTotal" column="score_total"/>
+        <result property="warningTag" column="warning_tag"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.ssm.po.StuTestRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO stu_test_record(stu_no, term, height, weight, bmi, score_total, warning_tag)
+        VALUES(#{stuNo}, #{term}, #{height}, #{weight}, #{bmi}, #{scoreTotal}, #{warningTag})
+    </insert>
+
+    <insert id="upsert" parameterType="com.ssm.po.StuTestRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO stu_test_record(stu_no, term, height, weight, bmi, score_total, warning_tag)
+        VALUES(#{stuNo}, #{term}, #{height}, #{weight}, #{bmi}, #{scoreTotal}, #{warningTag})
+        ON DUPLICATE KEY UPDATE
+            height = VALUES(height),
+            weight = VALUES(weight),
+            bmi = VALUES(bmi),
+            score_total = VALUES(score_total),
+            warning_tag = VALUES(warning_tag)
+    </insert>
+
+    <delete id="deleteByStuNo">
+        DELETE FROM stu_test_record WHERE stu_no = #{stuNo}
+    </delete>
+
+    <delete id="deleteById">
+        DELETE FROM stu_test_record WHERE id = #{id}
+    </delete>
+
+    <update id="update" parameterType="com.ssm.po.StuTestRecord">
+        UPDATE stu_test_record
+        SET height = #{height},
+            weight = #{weight},
+            bmi = #{bmi},
+            score_total = #{scoreTotal},
+            warning_tag = #{warningTag}
+        WHERE id = #{id}
+    </update>
+
+    <select id="findById" resultMap="StuTestRecordMap">
+        SELECT * FROM stu_test_record WHERE id = #{id}
+    </select>
+
+    <select id="findByStuNo" resultMap="StuTestRecordMap">
+        SELECT * FROM stu_test_record WHERE stu_no = #{stuNo} ORDER BY term DESC
+    </select>
+
+    <select id="findByStuNoAndTerm" resultMap="StuTestRecordMap">
+        SELECT * FROM stu_test_record WHERE stu_no = #{stuNo} AND term = #{term}
+    </select>
+
+    <select id="findAll" resultMap="StuTestRecordMap">
+        SELECT * FROM stu_test_record ORDER BY created_at DESC
+    </select>
+</mapper>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssm.dao.TestTermDao">
+
+    <resultMap id="TermMap" type="com.ssm.po.TestTerm">
+        <id property="id" column="id"/>
+        <result property="termName" column="term_name"/>
+        <result property="academicYear" column="academic_year"/>
+        <result property="semester" column="semester"/>
+        <result property="isCurrent" column="is_current"/>
+        <result property="startDate" column="start_date"/>
+        <result property="endDate" column="end_date"/>
+        <result property="status" column="status"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="TermMap">
+        SELECT id, term_name, academic_year, semester, is_current, start_date, end_date, status, created_at
+        FROM sys_test_term ORDER BY academic_year DESC, semester ASC
+    </select>
+
+    <select id="findById" resultMap="TermMap">
+        SELECT id, term_name, academic_year, semester, is_current, start_date, end_date, status, created_at
+        FROM sys_test_term WHERE id = #{id}
+    </select>
+
+    <select id="findCurrent" resultMap="TermMap">
+        SELECT id, term_name, academic_year, semester, is_current, start_date, end_date, status, created_at
+        FROM sys_test_term WHERE is_current = 1 LIMIT 1
+    </select>
+
+    <insert id="insert" parameterType="com.ssm.po.TestTerm" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_test_term(term_name, academic_year, semester, is_current, start_date, end_date, status)
+        VALUES(#{termName}, #{academicYear}, #{semester}, #{isCurrent}, #{startDate}, #{endDate}, #{status})
+    </insert>
+
+    <update id="update" parameterType="com.ssm.po.TestTerm">
+        UPDATE sys_test_term
+        SET term_name = #{termName}, academic_year = #{academicYear}, semester = #{semester},
+            is_current = #{isCurrent}, start_date = #{startDate}, end_date = #{endDate}, status = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <update id="clearCurrentFlag">
+        UPDATE sys_test_term SET is_current = 0 WHERE is_current = 1
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM sys_test_term WHERE id = #{id}
+    </delete>
+</mapper>

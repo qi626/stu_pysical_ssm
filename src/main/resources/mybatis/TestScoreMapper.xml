@@ -1,0 +1,316 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ssm.dao.TestScoreDao">
+
+    <resultMap id="TestScoreMap" type="com.ssm.po.TestScore">
+        <id property="id" column="id"/>
+        <result property="stuNo" column="stu_no"/>
+        <result property="itemCode" column="item_code"/>
+        <result property="testValue" column="test_value"/>
+        <result property="score" column="score"/>
+        <result property="gradeLabel" column="grade_label"/>
+        <result property="testTerm" column="test_term"/>
+        <result property="status" column="status"/>
+        <result property="operator" column="operator"/>
+        <result property="remark" column="remark"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, stu_no, item_code, test_value, score, grade_label,
+        test_term, status, `operator`, remark, created_at, updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.ssm.po.TestScore" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO test_score(stu_no, item_code, test_value, score, grade_label, test_term, `operator`, remark)
+        VALUES(#{stuNo}, #{itemCode}, #{testValue}, #{score}, #{gradeLabel}, #{testTerm}, #{operator}, #{remark})
+    </insert>
+
+    <insert id="upsert" parameterType="com.ssm.po.TestScore" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO test_score(stu_no, item_code, test_value, score, grade_label, test_term, `operator`, remark)
+        VALUES(#{stuNo}, #{itemCode}, #{testValue}, #{score}, #{gradeLabel}, #{testTerm}, #{operator}, #{remark})
+        ON DUPLICATE KEY UPDATE
+            test_value = VALUES(test_value),
+            score = VALUES(score),
+            grade_label = VALUES(grade_label),
+            `operator` = VALUES(`operator`),
+            remark = VALUES(remark)
+    </insert>
+
+    <insert id="insertBatch" parameterType="java.util.List" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO test_score(stu_no, item_code, test_value, score, grade_label, test_term, `operator`, remark)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.stuNo}, #{item.itemCode}, #{item.testValue}, #{item.score}, #{item.gradeLabel},
+             #{item.testTerm}, #{item.operator}, #{item.remark})
+        </foreach>
+        ON DUPLICATE KEY UPDATE
+            test_value = VALUES(test_value),
+            score = VALUES(score),
+            grade_label = VALUES(grade_label),
+            `operator` = VALUES(`operator`),
+            remark = VALUES(remark)
+    </insert>
+
+    <update id="updateById" parameterType="com.ssm.po.TestScore">
+        UPDATE test_score
+        SET test_value = #{testValue},
+            score = #{score},
+            grade_label = #{gradeLabel},
+            remark = #{remark}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE test_score SET status = #{status} WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM test_score WHERE id = #{id}
+    </delete>
+
+    <select id="findById" resultMap="TestScoreMap">
+        SELECT <include refid="allColumns"/> FROM test_score WHERE id = #{id}
+    </select>
+
+    <select id="findByStuNoAndTerm" resultMap="TestScoreMap">
+        SELECT <include refid="allColumns"/> FROM test_score
+        WHERE stu_no = #{stuNo} AND test_term = #{testTerm}
+        ORDER BY item_code ASC
+    </select>
+
+    <select id="findByPage" resultMap="TestScoreMap">
+        SELECT s.<include refid="allColumns"/>, i.stu_name
+        FROM test_score s
+        LEFT JOIN stu_info i ON s.stu_no = i.stu_no
+        <where>
+            <if test="testTerm != null and testTerm != ''">
+                AND s.test_term = #{testTerm}
+            </if>
+            <if test="className != null and className != ''">
+                AND i.class_name = #{className}
+            </if>
+            <if test="stuNo != null and stuNo != ''">
+                AND s.stu_no LIKE CONCAT('%', #{stuNo}, '%')
+            </if>
+            <if test="itemCode != null and itemCode != ''">
+                AND s.item_code = #{itemCode}
+            </if>
+        </where>
+        ORDER BY s.created_at DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countByFilters" resultType="long">
+        SELECT COUNT(*)
+        FROM test_score s
+        LEFT JOIN stu_info i ON s.stu_no = i.stu_no
+        <where>
+            <if test="testTerm != null and testTerm != ''">
+                AND s.test_term = #{testTerm}
+            </if>
+            <if test="className != null and className != ''">
+                AND i.class_name = #{className}
+            </if>
+            <if test="stuNo != null and stuNo != ''">
+                AND s.stu_no LIKE CONCAT('%', #{stuNo}, '%')
+            </if>
+            <if test="itemCode != null and itemCode != ''">
+                AND s.item_code = #{itemCode}
+            </if>
+        </where>
+    </select>
+
+    <select id="findDistinctTerms" resultType="java.util.Map">
+        SELECT DISTINCT test_term FROM test_score ORDER BY test_term DESC
+    </select>
+
+    <!-- ================ Stats module queries ================ -->
+
+    <select id="findStatsByPage" resultType="java.util.Map">
+        SELECT s.id, s.stu_no AS stuNo, s.item_code AS itemCode, s.test_value AS testValue,
+               s.score, s.grade_label AS gradeLabel,
+               s.test_term AS testTerm, s.status, s.operator, s.remark, s.created_at AS createdAt,
+               s.updated_at AS updatedAt,
+               i.stu_name AS stuName, i.class_name AS className, i.department
+        FROM test_score s
+        LEFT JOIN stu_info i ON s.stu_no = i.stu_no
+        <where>
+            <if test="testTerm != null and testTerm != ''">AND s.test_term = #{testTerm}</if>
+            <if test="className != null and className != ''">AND i.class_name = #{className}</if>
+            <if test="department != null and department != ''">AND i.department = #{department}</if>
+            <if test="stuNo != null and stuNo != ''">AND s.stu_no LIKE CONCAT('%', #{stuNo}, '%')</if>
+            <if test="itemCode != null and itemCode != ''">AND s.item_code = #{itemCode}</if>
+            <if test="gradeLabel != null and gradeLabel != ''">AND s.grade_label = #{gradeLabel}</if>
+            <if test="startDate != null and startDate != ''">AND s.created_at &gt;= #{startDate}</if>
+            <if test="endDate != null and endDate != ''">AND s.created_at &lt;= #{endDate}</if>
+        </where>
+        ORDER BY s.created_at DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countStatsByFilters" resultType="long">
+        SELECT COUNT(*)
+        FROM test_score s
+        LEFT JOIN stu_info i ON s.stu_no = i.stu_no
+        <where>
+            <if test="testTerm != null and testTerm != ''">AND s.test_term = #{testTerm}</if>
+            <if test="className != null and className != ''">AND i.class_name = #{className}</if>
+            <if test="department != null and department != ''">AND i.department = #{department}</if>
+            <if test="stuNo != null and stuNo != ''">AND s.stu_no LIKE CONCAT('%', #{stuNo}, '%')</if>
+            <if test="itemCode != null and itemCode != ''">AND s.item_code = #{itemCode}</if>
+            <if test="gradeLabel != null and gradeLabel != ''">AND s.grade_label = #{gradeLabel}</if>
+            <if test="startDate != null and startDate != ''">AND s.created_at &gt;= #{startDate}</if>
+            <if test="endDate != null and endDate != ''">AND s.created_at &lt;= #{endDate}</if>
+        </where>
+    </select>
+
+    <select id="findStudentArchive" resultType="java.util.Map">
+        SELECT s.*, t.item_name AS itemName, i.stu_name AS stuName, i.class_name AS className, i.department
+        FROM test_score s
+        JOIN test_item t ON s.item_code = t.item_code
+        JOIN stu_info i ON s.stu_no = i.stu_no
+        WHERE s.stu_no = #{stuNo} AND s.status = 1
+        ORDER BY s.test_term DESC, s.item_code ASC
+    </select>
+
+    <select id="findClassItemStats" resultType="java.util.Map">
+        SELECT s.item_code, t.item_name, t.unit,
+               ROUND(AVG(s.score), 2) AS avg_score,
+               ROUND(AVG(s.test_value), 2) AS avg_test_value,
+               COUNT(*) AS total_count,
+               SUM(CASE WHEN s.grade_label = '优秀' THEN 1 ELSE 0 END) AS excellent_count,
+               SUM(CASE WHEN s.grade_label = '良好' THEN 1 ELSE 0 END) AS good_count,
+               SUM(CASE WHEN s.grade_label = '及格' THEN 1 ELSE 0 END) AS pass_count,
+               SUM(CASE WHEN s.grade_label = '不及格' THEN 1 ELSE 0 END) AS fail_count
+        FROM test_score s
+        JOIN test_item t ON s.item_code = t.item_code
+        JOIN stu_info i ON s.stu_no = i.stu_no
+        WHERE s.test_term = #{testTerm}
+          AND i.class_name = #{className}
+          AND s.status = 1
+        GROUP BY s.item_code, t.item_name, t.unit
+        ORDER BY t.sort_order ASC
+    </select>
+
+    <select id="findRanking" resultType="java.util.Map">
+        SELECT s.stu_no AS stuNo, i.stu_name AS stuName, i.class_name AS className,
+               s.test_value AS testValue, s.score, s.grade_label AS gradeLabel
+        FROM test_score s
+        JOIN stu_info i ON s.stu_no = i.stu_no
+        WHERE s.test_term = #{testTerm}
+          AND i.class_name = #{className}
+          AND s.item_code = #{itemCode}
+          AND s.status = 1
+        ORDER BY s.score DESC, s.test_value DESC
+    </select>
+
+    <select id="findFailingStudents" resultType="java.util.Map">
+        SELECT s.stu_no AS stuNo, i.stu_name AS stuName, i.class_name AS className,
+               s.item_code AS itemCode, t.item_name AS itemName,
+               s.test_value AS testValue, s.score, s.grade_label AS gradeLabel
+        FROM test_score s
+        JOIN stu_info i ON s.stu_no = i.stu_no
+        JOIN test_item t ON s.item_code = t.item_code
+        WHERE s.test_term = #{testTerm}
+          AND i.class_name = #{className}
+          AND s.status = 1
+          AND (s.score &lt; 60 OR s.grade_label = '不及格')
+        ORDER BY i.stu_no, s.item_code
+    </select>
+
+    <!-- ================ Data analysis module queries ================ -->
+
+    <select id="findScoreDistribution" resultType="java.util.Map">
+        SELECT s.grade_label, COUNT(*) AS count
+        FROM test_score s
+        JOIN stu_info i ON s.stu_no = i.stu_no
+        WHERE s.test_term = #{testTerm}
+          AND i.class_name = #{className}
+          AND s.status = 1
+        GROUP BY s.grade_label
+        ORDER BY FIELD(s.grade_label, '优秀', '良好', '及格', '不及格')
+    </select>
+
+    <select id="findItemAverages" resultType="java.util.Map">
+        SELECT s.item_code, t.item_name, t.unit,
+               ROUND(AVG(s.score), 2) AS avg_score,
+               ROUND(AVG(s.test_value), 2) AS avg_test_value,
+               COUNT(*) AS student_count
+        FROM test_score s
+        JOIN test_item t ON s.item_code = t.item_code
+        JOIN stu_info i ON s.stu_no = i.stu_no
+        WHERE s.test_term = #{testTerm}
+          AND i.class_name = #{className}
+          AND s.status = 1
+        GROUP BY s.item_code, t.item_name, t.unit
+        ORDER BY t.sort_order ASC
+    </select>
+
+    <select id="findHistoricalTrend" resultType="java.util.Map">
+        SELECT s.test_term,
+               ROUND(AVG(s.score), 2) AS avg_score,
+               COUNT(DISTINCT s.stu_no) AS student_count,
+               COUNT(*) AS total_records
+        FROM test_score s
+        JOIN stu_info i ON s.stu_no = i.stu_no
+        WHERE s.status = 1
+        <if test="className != null and className != ''">
+            AND i.class_name = #{className}
+        </if>
+        GROUP BY s.test_term
+        ORDER BY s.test_term ASC
+    </select>
+
+    <select id="findOverallStats" resultType="java.util.Map">
+        SELECT COUNT(DISTINCT s.stu_no) AS total_students,
+               COUNT(*) AS total_records,
+               ROUND(AVG(s.score), 2) AS avg_score,
+               SUM(CASE WHEN s.grade_label = '优秀' THEN 1 ELSE 0 END) AS excellent_count,
+               SUM(CASE WHEN s.grade_label = '良好' THEN 1 ELSE 0 END) AS good_count,
+               SUM(CASE WHEN s.grade_label = '及格' THEN 1 ELSE 0 END) AS pass_count,
+               SUM(CASE WHEN s.grade_label = '不及格' THEN 1 ELSE 0 END) AS fail_count,
+               ROUND(
+                   (SUM(CASE WHEN s.grade_label IN ('优秀', '良好', '及格') THEN 1 ELSE 0 END) / COUNT(*)) * 100, 2
+               ) AS pass_rate
+        FROM test_score s
+        JOIN stu_info i ON s.stu_no = i.stu_no
+        WHERE s.test_term = #{testTerm}
+          AND i.class_name = #{className}
+          AND s.status = 1
+    </select>
+
+    <!-- ================ Evaluation / Warning module queries ================ -->
+
+    <select id="findStudentWarningStatus" resultType="java.util.Map">
+        SELECT s.stu_no, i.stu_name, i.class_name, i.department,
+               ROUND(MIN(s.score), 2) AS min_score,
+               ROUND(AVG(s.score), 2) AS avg_score,
+               SUM(CASE WHEN s.grade_label = '不及格' THEN 1 ELSE 0 END) AS fail_count,
+               SUM(CASE WHEN s.score &lt; 60 THEN 1 ELSE 0 END) AS low_score_count,
+               COUNT(*) AS item_count
+        FROM test_score s
+        JOIN stu_info i ON s.stu_no = i.stu_no
+        WHERE s.test_term = #{testTerm}
+          AND i.class_name = #{className}
+          AND s.status = 1
+        GROUP BY s.stu_no, i.stu_name, i.class_name, i.department
+        ORDER BY fail_count DESC, avg_score ASC
+    </select>
+
+    <select id="findStudentTermDetail" resultType="java.util.Map">
+        SELECT s.stu_no, s.item_code, t.item_name, t.unit,
+               s.test_value, s.score, s.grade_label, s.remark
+        FROM test_score s
+        JOIN test_item t ON s.item_code = t.item_code
+        WHERE s.stu_no = #{stuNo}
+          AND s.test_term = #{testTerm}
+          AND s.status = 1
+        ORDER BY s.score ASC, t.sort_order ASC
+    </select>
+
+</mapper>

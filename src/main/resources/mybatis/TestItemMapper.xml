@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ssm.dao.TestItemDao">
+
+    <resultMap id="TestItemMap" type="com.ssm.po.TestItem">
+        <id property="id" column="id"/>
+        <result property="itemCode" column="item_code"/>
+        <result property="itemName" column="item_name"/>
+        <result property="category" column="category"/>
+        <result property="unit" column="unit"/>
+        <result property="gender" column="gender"/>
+        <result property="sortOrder" column="sort_order"/>
+        <result property="status" column="status"/>
+        <result property="description" column="description"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, item_code, item_name, category, unit, gender,
+        sort_order, status, description, created_at, updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.ssm.po.TestItem" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO test_item(item_code, item_name, category, unit, gender, sort_order, status, description)
+        VALUES(#{itemCode}, #{itemName}, #{category}, #{unit}, #{gender}, #{sortOrder}, #{status}, #{description})
+    </insert>
+
+    <update id="updateById" parameterType="com.ssm.po.TestItem">
+        UPDATE test_item
+        SET item_name = #{itemName},
+            category = #{category},
+            unit = #{unit},
+            gender = #{gender},
+            sort_order = #{sortOrder},
+            description = #{description}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE test_item SET status = #{status} WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM test_item WHERE id = #{id}
+    </delete>
+
+    <select id="findById" resultMap="TestItemMap">
+        SELECT <include refid="allColumns"/> FROM test_item WHERE id = #{id}
+    </select>
+
+    <select id="findByItemCode" resultMap="TestItemMap">
+        SELECT <include refid="allColumns"/> FROM test_item WHERE item_code = #{itemCode}
+    </select>
+
+    <select id="findByPage" resultMap="TestItemMap">
+        SELECT <include refid="allColumns"/>
+        FROM test_item
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (item_code LIKE CONCAT('%', #{keyword}, '%')
+                     OR item_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="category != null and category != ''">
+                AND category = #{category}
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY sort_order ASC, id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countByFilters" resultType="long">
+        SELECT COUNT(*)
+        FROM test_item
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (item_code LIKE CONCAT('%', #{keyword}, '%')
+                     OR item_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="category != null and category != ''">
+                AND category = #{category}
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+    </select>
+
+    <select id="findDistinctCategories" resultType="string">
+        SELECT DISTINCT category FROM test_item WHERE category IS NOT NULL AND category != '' ORDER BY category
+    </select>
+
+    <select id="findAll" resultMap="TestItemMap">
+        SELECT <include refid="allColumns"/> FROM test_item ORDER BY sort_order ASC, id DESC
+    </select>
+
+</mapper>

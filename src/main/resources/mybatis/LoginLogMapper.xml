@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssm.dao.LoginLogDao">
+
+    <resultMap id="LoginLogMap" type="com.ssm.po.LoginLog">
+        <id property="id" column="id"/>
+        <result property="username" column="username"/>
+        <result property="ip" column="ip"/>
+        <result property="loginTime" column="login_time"/>
+        <result property="userAgent" column="user_agent"/>
+        <result property="status" column="status"/>
+        <result property="message" column="message"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.ssm.po.LoginLog" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_login_log(username, ip, user_agent, status, message)
+        VALUES(#{username}, #{ip}, #{userAgent}, #{status}, #{message})
+    </insert>
+
+    <select id="findByUsername" resultMap="LoginLogMap">
+        SELECT id, username, ip, login_time, user_agent, status, message
+        FROM sys_login_log WHERE username = #{username} ORDER BY login_time DESC
+    </select>
+
+    <select id="findAll" resultMap="LoginLogMap">
+        SELECT id, username, ip, login_time, user_agent, status, message
+        FROM sys_login_log ORDER BY login_time DESC
+    </select>
+
+    <select id="findByPage" resultMap="LoginLogMap">
+        SELECT id, username, ip, login_time, user_agent, status, message
+        FROM sys_login_log
+        <where>
+            <if test="username != null and username != ''">
+                AND username LIKE CONCAT('%', #{username}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY login_time DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countByFilters" resultType="long">
+        SELECT COUNT(*) FROM sys_login_log
+        <where>
+            <if test="username != null and username != ''">
+                AND username LIKE CONCAT('%', #{username}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+        </where>
+    </select>
+</mapper>

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ssm.dao.ClassInfoDao">
+
+    <resultMap id="ClassMap" type="com.ssm.po.ClassInfo">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="departmentName" column="department_name"/>
+        <result property="gradeName" column="grade_name"/>
+        <result property="classOrder" column="class_order"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <resultMap id="ClassWithCountMap" type="com.ssm.po.ClassInfo" extends="ClassMap">
+        <result property="studentCount" column="student_count"/>
+    </resultMap>
+
+    <sql id="allColumns">id, name, department_name, grade_name, class_order, create_time</sql>
+
+    <select id="findAll" resultMap="ClassMap">
+        SELECT <include refid="allColumns"/>
+        FROM sys_class
+        <if test="sortBy == 'class_order'">ORDER BY class_order ASC, id ASC</if>
+        <if test="sortBy != 'class_order' or sortBy == null">ORDER BY id ASC</if>
+    </select>
+
+    <select id="findById" resultMap="ClassMap">
+        SELECT <include refid="allColumns"/> FROM sys_class WHERE id = #{id}
+    </select>
+
+    <select id="findByName" resultMap="ClassMap">
+        SELECT <include refid="allColumns"/> FROM sys_class WHERE name = #{name}
+    </select>
+
+    <select id="findByDepartment" resultMap="ClassMap">
+        SELECT <include refid="allColumns"/> FROM sys_class WHERE department_name = #{departmentName} ORDER BY class_order ASC, id ASC
+    </select>
+
+    <select id="findByGrade" resultMap="ClassMap">
+        SELECT <include refid="allColumns"/> FROM sys_class WHERE grade_name = #{gradeName} ORDER BY class_order ASC, id ASC
+    </select>
+
+    <select id="findByDeptAndGrade" resultMap="ClassMap">
+        SELECT <include refid="allColumns"/> FROM sys_class
+        WHERE department_name = #{departmentName} AND grade_name = #{gradeName}
+        ORDER BY class_order ASC, id ASC
+    </select>
+
+    <insert id="insert" parameterType="com.ssm.po.ClassInfo" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_class(name, department_name, grade_name, class_order)
+        VALUES(#{name}, #{departmentName}, #{gradeName}, #{classOrder})
+    </insert>
+
+    <update id="update" parameterType="com.ssm.po.ClassInfo">
+        UPDATE sys_class
+        SET name = #{name}, department_name = #{departmentName},
+            grade_name = #{gradeName}, class_order = #{classOrder}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateOrder">
+        UPDATE sys_class SET class_order = #{classOrder} WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM sys_class WHERE id = #{id}
+    </delete>
+
+    <select id="findAllWithStudentCount" resultMap="ClassWithCountMap">
+        SELECT c.*, COALESCE(s.student_count, 0) AS student_count
+        FROM sys_class c
+        LEFT JOIN (
+            SELECT class_name, COUNT(*) AS student_count
+            FROM stu_info
+            WHERE class_name IS NOT NULL AND class_name != ''
+            GROUP BY class_name
+        ) s ON c.name = s.class_name
+        ORDER BY c.class_order ASC, c.id ASC
+    </select>
+
+    <select id="countStudentsByClass" resultType="int">
+        SELECT COUNT(*) FROM stu_info WHERE class_name = #{className}
+    </select>
+
+</mapper>

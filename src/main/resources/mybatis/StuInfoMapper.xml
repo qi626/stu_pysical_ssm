@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ssm.dao.StuInfoDao">
+
+    <resultMap id="StuInfoMap" type="com.ssm.po.StuInfo">
+        <id property="id" column="id"/>
+        <result property="stuNo" column="stu_no"/>
+        <result property="stuName" column="stu_name"/>
+        <result property="gender" column="gender"/>
+        <result property="age" column="age"/>
+        <result property="className" column="class_name"/>
+        <result property="department" column="department"/>
+        <result property="phone" column="phone"/>
+        <result property="enrollmentDate" column="enrollment_date"/>
+        <result property="height" column="height"/>
+        <result property="weight" column="weight"/>
+        <result property="score" column="score"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, stu_no, stu_name, gender, age, class_name,
+        department, phone, enrollment_date,
+        height, weight, score
+    </sql>
+
+    <insert id="insert" parameterType="com.ssm.po.StuInfo" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO stu_info(stu_no, stu_name, gender, age, class_name,
+                             department, phone, enrollment_date,
+                             height, weight, score)
+        VALUES(#{stuNo}, #{stuName}, #{gender}, #{age}, #{className},
+               #{department}, #{phone}, #{enrollmentDate},
+               #{height}, #{weight}, #{score})
+    </insert>
+
+    <insert id="insertBatch" parameterType="java.util.List" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO stu_info(stu_no, stu_name, gender, age, class_name,
+                             department, phone, enrollment_date,
+                             height, weight, score)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.stuNo}, #{item.stuName}, #{item.gender}, #{item.age}, #{item.className},
+             #{item.department}, #{item.phone}, #{item.enrollmentDate},
+             #{item.height}, #{item.weight}, #{item.score})
+        </foreach>
+    </insert>
+
+    <delete id="deleteByStuNo">
+        DELETE FROM stu_info WHERE stu_no = #{stuNo}
+    </delete>
+
+    <update id="updateByStuNo" parameterType="com.ssm.po.StuInfo">
+        UPDATE stu_info
+        SET stu_name = #{stuName},
+            gender = #{gender},
+            age = #{age},
+            class_name = #{className},
+            department = #{department},
+            phone = #{phone},
+            enrollment_date = #{enrollmentDate},
+            height = #{height},
+            weight = #{weight},
+            score = #{score}
+        WHERE stu_no = #{stuNo}
+    </update>
+
+    <select id="findByStuNo" resultMap="StuInfoMap">
+        SELECT <include refid="allColumns"/>
+        FROM stu_info
+        WHERE stu_no = #{stuNo}
+    </select>
+
+    <select id="findAll" resultMap="StuInfoMap">
+        SELECT <include refid="allColumns"/>
+        FROM stu_info
+        ORDER BY id DESC
+    </select>
+
+    <!-- ====== 分页查询 ====== -->
+
+    <select id="findByPage" resultMap="StuInfoMap">
+        SELECT <include refid="allColumns"/>
+        FROM stu_info
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (stu_no LIKE CONCAT('%', #{keyword}, '%')
+                     OR stu_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="className != null and className != ''">
+                AND class_name = #{className}
+            </if>
+            <if test="department != null and department != ''">
+                AND department = #{department}
+            </if>
+        </where>
+        ORDER BY id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countByFilters" resultType="long">
+        SELECT COUNT(*)
+        FROM stu_info
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (stu_no LIKE CONCAT('%', #{keyword}, '%')
+                     OR stu_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="className != null and className != ''">
+                AND class_name = #{className}
+            </if>
+            <if test="department != null and department != ''">
+                AND department = #{department}
+            </if>
+        </where>
+    </select>
+
+    <select id="findByClassName" resultMap="StuInfoMap">
+        SELECT <include refid="allColumns"/>
+        FROM stu_info
+        WHERE class_name = #{className}
+        ORDER BY stu_no ASC
+    </select>
+
+    <select id="findDistinctClasses" resultType="string">
+        SELECT DISTINCT class_name FROM stu_info WHERE class_name IS NOT NULL AND class_name != '' ORDER BY class_name
+    </select>
+
+    <select id="findDistinctDepartments" resultType="string">
+        SELECT DISTINCT department FROM stu_info WHERE department IS NOT NULL AND department != '' ORDER BY department
+    </select>
+
+</mapper>
